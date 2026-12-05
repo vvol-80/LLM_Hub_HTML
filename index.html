@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>LLM Hub</title>
+<!-- Favicon для разных браузеров и устройств -->
+<link rel="icon" type="image/x-icon" href="/icon.ico">
+<link rel="shortcut icon" type="image/x-icon" href="/icon.ico">
+<link rel="apple-touch-icon" href="/icon.ico">
+<meta name="theme-color" content="#6658E8">
+<style>
+:root{
+  --window:#F5F6FA;--sidebar:#FFF;--surface:#FFF;--surface-alt:#F7F8FC;
+  --input:#F7F8FC;--text:#202434;--muted:#7B8193;--border:#E8EAF1;
+  --hover:#F0F1F8;--selected:#EEEDFF;--accent:#6658E8;--accent-h:#5849D8;
+  --accent-text:#FFF;--danger:#D94D5C;
+}
+[data-theme="dark"]{
+  --window:#141722;--sidebar:#191D2A;--surface:#1E2332;--surface-alt:#222838;
+  --input:#222838;--text:#EEF0F7;--muted:#969DB2;--border:#2D3447;
+  --hover:#292F40;--selected:#302D55;--accent:#8A7CFF;--accent-h:#796AF0;
+  --accent-text:#FFF;--danger:#FF7180;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Segoe UI",Inter,sans-serif;font-size:13px;color:var(--text);background:var(--window);overflow:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input,select{font-family:inherit;font-size:inherit;color:inherit}
+.app{display:flex;height:100vh}
+.sidebar{width:354px;min-width:270px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 17px 15px;gap:9px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;flex-shrink:0}
+.brand-title{font-size:17px;font-weight:750}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.5px}
+.btn-primary{background:var(--accent);color:var(--accent-text);border-radius:9px;padding:10px 13px;font-weight:700;font-size:13px}
+.btn-primary:hover{background:var(--accent-h)}
+.new-chat{height:42px}
+input.search{background:var(--input);border:1px solid var(--border);border-radius:9px;padding:9px 11px;height:39px;outline:none}
+input.search:focus{border-color:var(--accent)}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.section-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1px}
+.icon-btn{width:32px;height:32px;border-radius:9px;background:var(--surface-alt);border:1px solid var(--border);font-size:17px;font-weight:600}
+.icon-btn:hover{background:var(--hover)}
+.tree{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -7px;padding:0 7px}
+.group{margin-bottom:2px}
+.group-header{display:flex;align-items:center;gap:6px;padding:7px 7px;border-radius:8px;cursor:pointer;font-weight:650;user-select:none;font-size:16px}
+.project-header{font-size:14px; font-weight:600}
+.group-header:hover{background:var(--hover)}
+.caret{width:12px;font-size:10px;color:var(--muted);transition:transform .15s;display:inline-block}
+.group.collapsed .caret { transform: rotate(-90deg) }
+.group.collapsed .group-children,
+.group.collapsed .chat-list { display: none }
+.group-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-list{list-style:none;margin:0;padding:0 0 0 18px;min-height:4px} /* Сдвигаем чаты внутри проектов так, чтобы иконка была под первой буквой названия проекта */
+.project-group .chat-list {
+    padding-left: 34px;
+}
+.chat-list.drop-target{background:var(--selected);border-radius:8px}
+.project-group.dragging{opacity:.4}
+.project-group.drop-before{box-shadow:0 -2px 0 0 var(--accent) inset}
+.project-group.drop-after{box-shadow:0 2px 0 0 var(--accent) inset}
+.chat{display:flex;align-items:center;gap:8px;padding:7px 7px;border-radius:8px;cursor:pointer;user-select:none;color:var(--text)}
+.chat:hover{background:var(--hover)}
+.chat.active{background:var(--selected);color:var(--accent);font-weight:650}
+.chat.dragging{opacity:.4}
+.chat-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.model-icon{width:20px;height:20px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex-shrink:0}
+.sidebar-footer{display:flex;flex-direction:column;gap:7px;padding-top:7px}
+.footer-btn{background:var(--surface-alt);border:1px solid var(--border);border-radius:9px;padding:7px 11px;font-weight:600;text-align:left}
+.footer-btn:hover{background:var(--hover)}
+.hint{font-size:11px;color:var(--muted);line-height:1.3}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.content{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;text-align:center;overflow:auto}
+.welcome{max-width:520px;color:var(--muted)}
+.welcome h2{font-size:22px;font-weight:700;color:var(--text);margin:0 0 16px}
+.welcome p{font-size:13px;line-height:1.6;margin:8px 0}
+.welcome .kbd{background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-family:monospace;font-size:12px;color:var(--text)}
+.ctx{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:1000;display:none}
+.ctx.visible{display:block}
+.ctx button{display:block;width:100%;text-align:left;padding:7px 24px 7px 10px;border-radius:5px;font-weight:500}
+.ctx button:hover{background:var(--hover)}
+.ctx button.danger{color:var(--danger)}
+.ctx hr{border:none;border-top:1px solid var(--border);margin:4px 2px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:2000}
+#modal-model-bg{z-index:2001}
+.modal-bg.visible{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:24px;min-width:420px;max-width:560px;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{font-size:19px;font-weight:750;margin:0 0 6px}
+.modal .sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:9px 11px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.color-row{display:flex;align-items:center;gap:10px}
+.color-row input[type=color]{width:60px;height:36px;padding:2px;cursor:pointer}
+.color-text{flex:1}
+.row-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.btn{padding:9px 15px;border-radius:9px;border:1px solid var(--border);background:var(--surface-alt);font-weight:600}
+.btn:hover{background:var(--hover)}
+.btn-primary2{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn-primary2:hover{background:var(--accent-h)}
+.models-list{list-style:none;padding:0;margin:0 0 16px;max-height:320px;overflow:auto}
+.models-list li{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.models-list li:hover{background:var(--hover)}
+.models-list li.selected{background:var(--selected);border-color:var(--accent)}
+.models-list .meta{color:var(--muted);font-size:11px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px 20px;box-shadow:0 8px 30px rgba(0,0,0,.2);z-index:3000;font-size:13px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:80vw;word-break:break-all}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+.models-container{width:100%;max-width:1200px;padding:20px;display:flex;flex-direction:column;gap:24px}
+.models-header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.models-title{margin:0;font-size:24px;font-weight:750;color:var(--text)}
+.models-subtitle{margin:6px 0 0;color:var(--muted);font-size:13px}
+.models-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.model-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer;position:relative}
+.model-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.08);border-color:var(--accent)}
+[data-theme="dark"] .model-card:hover{box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.model-card-top{display:flex;align-items:center;gap:12px}
+.model-card-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:19px;flex-shrink:0}
+.model-card-info{flex:1;min-width:0}
+.model-card-name{font-size:15px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-card-url{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.models-empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
+.models-empty h3{font-size:18px;font-weight:700;color:var(--text);margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <div>
+        <div class="brand-title">LLM Hub</div>
+        <div class="brand-sub">YOUR AI WORKSPACE</div>
+      </div>
+    </div>
+    <button class="btn-primary new-chat" id="new-chat">＋  Новый чат</button>
+    <input class="search" id="search" placeholder="⌕  Поиск чатов...">
+    <div class="section-header">
+      <span class="section-label">РАБОЧЕЕ ПРОСТРАНСТВО</span>
+      <button class="icon-btn" id="new-project" title="Создать проект">+</button>
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="sidebar-footer">
+      <button class="footer-btn" id="models-btn">⚙  Модели</button>
+      <button class="footer-btn" id="theme-btn">☾  Тёмная тема</button>
+      <div class="hint">LLM HUB • Все ваши AI-чаты в одном месте</div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="content">
+      <div class="models-container">
+        <div class="models-header">
+          <div>
+            <h2 class="models-title">AI-модели</h2>
+            
+          </div>
+          <button class="btn-primary" id="add-model-card-btn">＋  Добавить модель</button>
+        </div>
+        <div class="models-grid" id="models-grid"></div>
+        <p class="models-subtitle">Кликните по карточке, чтобы открыть, изменить или удалить модель.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="ctx" id="ctx"></div>
+
+<!-- Modal: chat create/edit -->
+<div class="modal-bg" id="modal-chat-bg">
+  <div class="modal">
+    <h2 id="chat-modal-title">Новый чат</h2>
+    <div class="sub">Выберите модель, задайте название и (по желанию) конкретный URL диалога.</div>
+    <div class="field"><label>Название</label><input id="chat-name" placeholder="Например, Планирование продукта"></div>
+    <div class="field"><label>Проект</label><select id="chat-project"></select></div>
+    <div class="field"><label>AI-модель</label><select id="chat-model"></select></div>
+    <div class="field"><label>URL диалога (необязательно)</label><input id="chat-url" placeholder="https://chat.qwen.ai/c/... — можно оставить пустым"></div>
+    <div class="row-actions">
+      <button class="btn" id="chat-cancel">Отмена</button>
+      <button class="btn btn-primary2" id="chat-save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: project create/edit -->
+<div class="modal-bg" id="modal-project-bg">
+  <div class="modal">
+    <h2 id="project-modal-title">Новый проект</h2>
+    <div class="sub">Объедините связанные чаты в одном пространстве.</div>
+    <div class="field"><label>Название проекта</label><input id="project-name" placeholder="Например, Рабочие задачи"></div>
+    <div class="row-actions">
+      <button class="btn" id="project-cancel">Отмена</button>
+      <button class="btn btn-primary2" id="project-save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: model create/edit -->
+<div class="modal-bg" id="modal-model-bg">
+  <div class="modal">
+    <h2 id="model-modal-title">Новая модель</h2>
+    <div class="sub">Укажите название, сайт, символ и цвет иконки.</div>
+    <div class="field"><label>Название</label><input id="model-name" placeholder="Mistral"></div>
+    <div class="field"><label>URL сайта</label><input id="model-url" placeholder="https://chat.mistral.ai"></div>
+    <div class="field"><label>Символ (1–2)</label><input id="model-mark" maxlength="2" placeholder="M"></div>
+    <div class="field"><label>Цвет иконки</label>
+      <div class="color-row">
+        <input type="color" id="model-color-picker" value="#6658E8">
+        <input class="color-text" id="model-color" placeholder="#6658E8">
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn" id="model-cancel">Отмена</button>
+      <button class="btn btn-primary2" id="model-save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: models list -->
+<div class="modal-bg" id="modal-models-bg">
+  <div class="modal">
+    <h2>AI-модели</h2>
+    <div class="sub">Добавляйте свои LLM или удаляйте ненужные.</div>
+    <ul class="models-list" id="models-list"></ul>
+    <div class="row-actions" style="justify-content:space-between">
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary2" id="model-add">Добавить</button>
+        <button class="btn" id="model-edit">Изменить</button>
+        <button class="btn" id="model-del">Удалить</button>
+      </div>
+      <button class="btn" id="models-close">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  projects: [], chats: {}, orphans: [], models: [],
+  search: "", currentChat: null,
+  rootExpanded: false,                // корневая группа "Проекты" по умолчанию свёрнута
+  expandedProjects: new Set(),        // id развёрнутых проектов (по умолчанию все свёрнуты)
+};
+
+async function api(method, url, body) {
+  const opts = {
+    method,
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store"
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || "Ошибка запроса");
+  }
+  return res.json();
+}
+function modelInfo(name) {
+  return state.models.find(m => m.name === name) || { mark: "•", color: "#7B8193" };
+}
+function iconHTML(name) {
+  const m = modelInfo(name);
+  return `<span class="model-icon" style="background:${m.color}">${escapeHtml(m.mark)}</span>`;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+let toastTimer = null;
+function showToast(msg, isError = false) {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.toggle("error", isError);
+  void el.offsetWidth;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+async function loadAll() {
+  const [projects, models, chats] = await Promise.all([
+    api("GET", "/api/projects"),
+    api("GET", "/api/models"),
+    api("GET", "/api/chats"),
+  ]);
+  state.projects = projects;
+  state.models = models;
+  state.chats = {};
+  state.orphans = [];
+  for (const p of projects) state.chats[p.id] = [];
+  for (const c of chats) {
+    if (c.project_id) (state.chats[c.project_id] ||= []).push(c);
+    else state.orphans.push(c);
+  }
+  render();
+  renderModelsCards();
+}
+
+// Добавляем автоматическое обновление каждые 5 секунд
+let autoRefreshInterval = null;
+function startAutoRefresh() {
+  if (autoRefreshInterval) return;
+  autoRefreshInterval = setInterval(() => {
+    loadAll().catch(() => {});
+  }, 5000);
+}
+
+function stopAutoRefresh() {
+  if (autoRefreshInterval) {
+    clearInterval(autoRefreshInterval);
+    autoRefreshInterval = null;
+  }
+}
+
+// Запускаем автообновление при загрузке страницы
+startAutoRefresh();
+
+function render() {
+  const tree = document.getElementById("tree");
+  tree.innerHTML = "";
+
+  if (state.search) {
+    const all = [...Object.values(state.chats).flat(), ...state.orphans];
+    const filtered = all.filter(c => c.name.toLowerCase().includes(state.search.toLowerCase()));
+    const box = document.createElement("div");
+    box.className = "group";
+    box.innerHTML = `<div class="group-header"><span class="caret">▾</span><span class="group-title">Результаты</span></div>`;
+    const list = document.createElement("ul");
+    list.className = "chat-list";
+    for (const c of filtered) list.appendChild(chatEl(c));
+    box.appendChild(list);
+    tree.appendChild(box);
+    wireDnD();
+    return;
+  }
+
+  const root = document.createElement("div");
+  root.className = "group" + (state.rootExpanded ? "" : " collapsed");
+  root.innerHTML = `<div class="group-header"><span class="caret">▾</span><span class="group-title">Проекты</span></div>`;
+  const rootChildren = document.createElement("div");
+  rootChildren.className = "group-children";
+
+  for (const p of state.projects) {
+    const g = document.createElement("div");
+    g.className = "group project-group" + (state.expandedProjects.has(p.id) ? "" : " collapsed");
+    g.dataset.projectId = p.id;
+    g.draggable = true;  // <-- делаем проект перетаскиваемым
+    g.innerHTML = `<div class="group-header project-header" data-project-id="${p.id}" data-project-name="${escapeHtml(p.name)}">
+      <span class="caret">▾</span><span class="group-title">📗 ${escapeHtml(p.name)}</span>
+    </div>`;
+    
+    const header = g.querySelector(".project-header");
+    header.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      showCtx(e.clientX, e.clientY, "project", p);
+    });
+
+    const list = document.createElement("ul");
+    list.className = "chat-list";
+    list.dataset.projectId = p.id;
+    for (const c of (state.chats[p.id] || [])) list.appendChild(chatEl(c));
+    g.appendChild(list);
+    rootChildren.appendChild(g);
+  }
+
+  root.appendChild(rootChildren);
+  tree.appendChild(root);
+
+  if (state.orphans.length) {
+    const inbox = document.createElement("div");
+    inbox.className = "group";
+    inbox.innerHTML = `<div class="group-header orphans-header"><span class="caret">▾</span><span class="group-title">Чаты</span></div>`;
+    
+    // Обработчик правого клика для группы "Чаты"
+    const header = inbox.querySelector(".orphans-header");
+    header.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      showCtx(e.clientX, e.clientY, "orphans", null);
+    });
+    
+    const list = document.createElement("ul");
+    list.className = "chat-list";
+    list.dataset.projectId = "__orphans__";
+    for (const c of state.orphans) list.appendChild(chatEl(c));
+    inbox.appendChild(list);
+    tree.appendChild(inbox);
+  }
+
+  wireCollapse();
+  wireDnD();
+}
+
+function chatEl(c) {
+  const li = document.createElement("li");
+  li.className = "chat" + (state.currentChat && state.currentChat.id === c.id ? " active" : "");
+  li.draggable = true;
+  li.dataset.chatId = c.id;
+  li.dataset.model = c.model;
+  li.dataset.url = c.url || "";
+  li.dataset.name = c.name;
+  li.innerHTML = `${iconHTML(c.model)}<span class="chat-title">${escapeHtml(c.name)}</span>`;
+  li.title = c.url || "(URL не задан)";
+  li.addEventListener("click", () => openChat(c));
+  li.addEventListener("contextmenu", e => {
+    e.preventDefault(); e.stopPropagation();
+    showCtx(e.clientX, e.clientY, "chat", c);
+  });
+  return li;
+}
+
+function openChat(c) {
+  state.currentChat = c;
+
+  // Подсветка активного элемента в дереве
+  document.querySelectorAll(".chat.active").forEach(el => el.classList.remove("active"));
+  const el = document.querySelector(`.chat[data-chat-id="${c.id}"]`);
+  if (el) el.classList.add("active");
+
+  // Сообщаем серверу, какой чат сейчас активен
+  fetch("/api/active_chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: c.id })
+  }).catch(() => {});
+
+  // Если URL ещё не задан — не открываем вкладку
+  if (!c.url) {
+    showToast("URL не задан для этого чата", true);
+    return;
+  }
+
+  // Открываем URL в новой вкладке Firefox
+  window.open(c.url, "_blank", "noopener,noreferrer");
+}
+
+async function saveUrlFromClipboard(chat = null) {
+  const target = chat || state.currentChat;
+  if (!target) {
+    showToast("Сначала выберите чат", true);
+    return;
+  }
+
+  let text = "";
+  try {
+    text = await navigator.clipboard.readText();
+  } catch (e) {
+    text = prompt(
+      "Не удалось прочитать буфер обмена автоматически.\nВставьте URL вручную (Ctrl+V → OK):",
+      ""
+    );
+    if (text === null) return;
+  }
+
+  text = (text || "").trim();
+  if (!text) { showToast("Буфер обмена пуст", true); return; }
+
+  // Автодополнение схемы, если пользователь скопировал без https://
+  if (!/^https?:\/\//i.test(text)) {
+    text = "https://" + text.replace(/^\/+/, "");
+  }
+
+  let parsed;
+  try { parsed = new URL(text); }
+  catch { showToast("В буфере не URL", true); return; }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    showToast("Поддерживаются только http:// и https://", true);
+    return;
+  }
+
+  try {
+    await api("PATCH", `/api/chats/${target.id}`, { name: target.name, url: text });
+    target.url = text;
+    const el = document.querySelector(`.chat[data-chat-id="${target.id}"]`);
+    if (el) { el.dataset.url = text; el.title = text; }
+
+    if (state.currentChat && state.currentChat.id === target.id) {
+      document.getElementById("open-btn").disabled = false;
+    }
+
+    showToast("URL сохранён для «" + target.name + "»");
+  } catch (e) {
+    showToast("Ошибка: " + e.message, true);
+  }
+}
+
+function wireCollapse() {
+  document.querySelectorAll(".group-header").forEach(h => {
+    h.addEventListener("click", e => {
+      if (e.target.closest(".chat")) return;
+      const group = h.closest(".group");
+      group.classList.toggle("collapsed");
+
+      // Сохраняем состояние свёрнутости
+      if (h.classList.contains("project-header")) {
+        const pid = h.dataset.projectId;
+        if (group.classList.contains("collapsed")) {
+          state.expandedProjects.delete(pid);
+        } else {
+          state.expandedProjects.add(pid);
+        }
+      } else if (h.querySelector(".group-title")?.textContent.trim() === "Проекты") {
+        state.rootExpanded = !group.classList.contains("collapsed");
+      }
+    });
+  });
+}
+
+let ctxTarget = null;
+function showCtx(x, y, kind, item) {
+  ctxTarget = { kind, item };
+  const el = document.getElementById("ctx");
+  el.innerHTML = "";
+  if (kind === "chat") {
+    el.innerHTML = `
+      <button data-act="open">Открыть в новой вкладке</button>
+      <button data-act="clip">Обновить URL из буфера</button>
+      <hr>
+      <button data-act="edit">Изменить</button>
+      <button data-act="delete" class="danger">Удалить</button>`;
+  } else if (kind === "project") {
+    el.innerHTML = `
+      <button data-act="edit">Переименовать</button>
+      <button data-act="delete" class="danger">Удалить</button>`;
+  } else if (kind === "orphans") {
+    // Новое контекстное меню для группы "Чаты"
+    const count = state.orphans.length;
+    el.innerHTML = `
+      <button data-act="delete_all" class="danger">🗑 Удалить все чаты (${count})</button>`;
+  } else if (kind === "model") {
+    el.innerHTML = `
+      <button data-act="open">Открыть сайт</button>
+      <hr>
+      <button data-act="edit">Изменить</button>
+      <button data-act="delete" class="danger">Удалить</button>`;
+  }
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  el.classList.add("visible");
+  el.querySelectorAll("button").forEach(b => {
+    b.onclick = () => { el.classList.remove("visible"); handleCtx(b.dataset.act); };
+  });
+}
+
+
+function hideCtx() { document.getElementById("ctx").classList.remove("visible"); }
+document.addEventListener("click", hideCtx);
+document.addEventListener("contextmenu", e => {
+  if (!e.target.closest(".chat, .project-header")) hideCtx();
+});
+
+async function handleCtx(act) {
+  if (!ctxTarget) return;
+  const { kind, item } = ctxTarget;
+  ctxTarget = null;
+  
+  if (kind === "chat") {
+    if (act === "open") return openChat(item);
+    if (act === "clip") return saveUrlFromClipboard(item);
+    if (act === "edit") return openChatModal(item);
+    if (act === "delete") {
+      if (!confirm(`Удалить чат «${item.name}»?`)) return;
+      await api("DELETE", `/api/chats/${item.id}`);
+      if (state.currentChat && state.currentChat.id === item.id) {
+        state.currentChat = null;
+      }
+      loadAll();
+    }
+
+  } else if (kind === "project") {
+    if (act === "edit") return openProjectModal(item);
+    if (act === "delete") {
+      if (!confirm(`Удалить проект «${item.name}» и все его чаты?`)) return;
+      await api("DELETE", `/api/projects/${item.id}`);
+      loadAll();
+    }
+  } else if (kind === "orphans") {
+    if (act === "delete_all") {
+      const count = state.orphans.length;
+      if (!confirm(`Удалить все чаты без проекта (${count} шт.)?\nЭто действие нельзя отменить.`)) return;
+      
+      try {
+        await Promise.all(
+          state.orphans.map(c => api("DELETE", `/api/chats/${c.id}`))
+        );
+        
+        if (state.currentChat && state.orphans.some(c => c.id === state.currentChat.id)) {
+          state.currentChat = null;
+        }
+        
+        showToast(`Удалено чатов: ${count}`);
+        loadAll();
+      } catch (err) {
+        showToast("Ошибка удаления: " + err.message, true);
+      }
+    }
+  } else if (kind === "model") {
+    if (act === "open") return window.open(item.url, "_blank", "noopener,noreferrer");
+    if (act === "edit") return openModelModal(item);
+    if (act === "delete") {
+      const { count } = await api("GET", `/api/models/${encodeURIComponent(item.name)}/chat_count`);
+      let msg = `Удалить модель «${item.name}»?`;
+      if (count > 0) msg = `У модели «${item.name}» ${count} чат(ов). Удалить модель и все её чаты?`;
+      if (!confirm(msg)) return;
+      await api("DELETE", `/api/models/${encodeURIComponent(item.name)}?delete_chats=${count > 0 ? 1 : 0}`);
+      loadAll();
+    }
+  }
+}
+
+function wireDnD() {
+  // === Drag-and-drop для ЧАТОВ ===
+  document.querySelectorAll(".chat").forEach(el => {
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", el.dataset.chatId);
+      e.dataTransfer.setData("application/x-type", "chat");
+      el.classList.add("dragging");
+      e.stopPropagation();
+    });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+  });
+
+  document.querySelectorAll(".chat-list").forEach(list => {
+    list.addEventListener("dragover", e => {
+      if (e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+      list.classList.add("drop-target");
+    });
+    list.addEventListener("dragleave", e => {
+      if (!list.contains(e.relatedTarget)) list.classList.remove("drop-target");
+    });
+    list.addEventListener("drop", async e => {
+      if (e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+      list.classList.remove("drop-target");
+      const cid = e.dataTransfer.getData("text/plain");
+      if (!cid) return;
+      const targetProject = list.dataset.projectId === "__orphans__" ? null : list.dataset.projectId;
+      const after = getAfterEl(list, e.clientY);
+      const insertBefore = after ? after.dataset.chatId : "";
+      try {
+        await api("POST", `/api/chats/${cid}/move`, { project_id: targetProject, insert_before: insertBefore });
+        loadAll();
+      } catch (err) { alert(err.message); }
+    });
+  });
+
+  // === Drag-and-drop для ПРОЕКТОВ ===
+  const projectGroups = document.querySelectorAll(".project-group");
+  const rootChildren = document.querySelector(".group-children");
+
+  projectGroups.forEach(g => {
+    g.addEventListener("dragstart", e => {
+      if (e.target.classList.contains("chat")) return;
+      const projectId = g.dataset.projectId;
+      console.log("[DEBUG] Drag start project:", projectId);
+      e.dataTransfer.setData("application/x-project", projectId);
+      e.dataTransfer.setData("text/plain", projectId);
+      e.dataTransfer.effectAllowed = "move";
+      g.classList.add("dragging");
+      e.stopPropagation();
+    });
+
+    g.addEventListener("dragend", () => {
+      g.classList.remove("dragging");
+      projectGroups.forEach(pg => {
+        pg.classList.remove("drop-before", "drop-after");
+      });
+    });
+
+    g.addEventListener("dragover", e => {
+      if (!e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      projectGroups.forEach(pg => pg.classList.remove("drop-before", "drop-after"));
+
+      const rect = g.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      if (e.clientY < midY) {
+        g.classList.add("drop-before");
+      } else {
+        g.classList.add("drop-after");
+      }
+    });
+
+    g.addEventListener("dragleave", e => {
+      if (!g.contains(e.relatedTarget)) {
+        g.classList.remove("drop-before", "drop-after");
+      }
+    });
+
+    g.addEventListener("drop", async e => {
+      if (!e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const draggedId = e.dataTransfer.getData("application/x-project");
+      const targetId = g.dataset.projectId;
+      
+      console.log("[DEBUG] Drop project:", { draggedId, targetId });
+      
+      if (draggedId === targetId) {
+        console.log("[DEBUG] Same project, ignoring");
+        return;
+      }
+
+      const rect = g.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      const insertBefore = e.clientY < midY;
+
+      // Формируем новый порядок
+      const currentOrder = [...document.querySelectorAll(".project-group")]
+        .map(pg => pg.dataset.projectId)
+        .filter(id => id !== draggedId);
+
+      const targetIndex = currentOrder.indexOf(targetId);
+      const insertIndex = insertBefore ? targetIndex : targetIndex + 1;
+      currentOrder.splice(insertIndex, 0, draggedId);
+
+      console.log("[DEBUG] New order:", currentOrder);
+
+      try {
+        const response = await api("POST", "/api/projects/reorder", { ordered_ids: currentOrder });
+        console.log("[DEBUG] Reorder response:", response);
+        await loadAll();
+      } catch (err) {
+        console.error("[DEBUG] Reorder error:", err);
+        alert("Ошибка сортировки: " + err.message);
+      }
+    });
+  });
+
+  if (rootChildren) {
+    rootChildren.addEventListener("dragover", e => {
+      if (!e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+    });
+    rootChildren.addEventListener("drop", async e => {
+      if (!e.dataTransfer.types.includes("application/x-project")) return;
+      e.preventDefault();
+      const draggedId = e.dataTransfer.getData("application/x-project");
+      const currentOrder = [...document.querySelectorAll(".project-group")]
+        .map(pg => pg.dataset.projectId)
+        .filter(id => id !== draggedId);
+      currentOrder.push(draggedId);
+      console.log("[DEBUG] Drop to end, new order:", currentOrder);
+      try {
+        await api("POST", "/api/projects/reorder", { ordered_ids: currentOrder });
+        await loadAll();
+      } catch (err) {
+        alert("Ошибка сортировки: " + err.message);
+      }
+    });
+  }
+}
+
+function getAfterEl(container, y) {
+  const els = [...container.querySelectorAll(".chat:not(.dragging)")];
+  return els.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset, el: child };
+    return closest;
+  }, { offset: -Infinity, el: null }).el;
+}
+
+let editingChat = null;
+function openChatModal(chat) {
+  editingChat = chat || null;
+  document.getElementById("chat-modal-title").textContent = chat ? "Изменить чат" : "Новый чат";
+
+  const nameInput = document.getElementById("chat-name");
+  nameInput.value = chat ? chat.name : "Новый чат";
+  document.getElementById("chat-url").value = chat ? (chat.url || "") : "";
+
+  const projectSel = document.getElementById("chat-project");
+  projectSel.innerHTML = `<option value="">Без проекта</option>` +
+    state.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  projectSel.value = chat ? (chat.project_id || "") : "";
+
+  const modelSel = document.getElementById("chat-model");
+  modelSel.innerHTML = state.models.map(m =>
+    `<option value="${escapeHtml(m.name)}">${escapeHtml(m.mark)}   ${escapeHtml(m.name)}</option>`).join("");
+  if (chat) modelSel.value = chat.model;
+  if (!state.models.length) modelSel.innerHTML = `<option value="">— нет моделей —</option>`;
+
+  document.getElementById("modal-chat-bg").classList.add("visible");
+  nameInput.focus();
+  nameInput.select();
+}
+
+document.getElementById("chat-save").onclick = async () => {
+  const name = document.getElementById("chat-name").value.trim();
+  const model = document.getElementById("chat-model").value;
+  const url = document.getElementById("chat-url").value.trim();
+  const projectId = document.getElementById("chat-project").value || null;
+  if (!name) return alert("Введите название");
+  if (!model) return alert("Выберите модель");
+  try {
+    if (editingChat) {
+      // Обновляем название и URL
+      await api("PATCH", `/api/chats/${editingChat.id}`, { name, url });
+      
+      // Если проект изменился — перемещаем чат в новый проект
+      const oldProjectId = editingChat.project_id || null;
+      const newProjectId = projectId;
+      if (oldProjectId !== newProjectId) {
+        await api("POST", `/api/chats/${editingChat.id}/move`, { 
+          project_id: newProjectId, 
+          insert_before: ""  // добавляем в конец проекта
+        });
+      }
+    } else {
+      const response = await api("POST", "/api/chats", { name, model, url, project_id: projectId });
+      
+      // Если URL не задан вручную, открываем сайт модели
+      if (!url) {
+        const modelInfo = state.models.find(m => m.name === model);
+        if (modelInfo && modelInfo.url) {
+          fetch("/api/active_chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: response.id })
+          }).catch(() => {});
+          
+          window.open(modelInfo.url, "_blank", "noopener,noreferrer");
+        }
+      }
+    }
+    document.getElementById("modal-chat-bg").classList.remove("visible");
+    loadAll();
+  } catch (e) { alert(e.message); }
+};
+
+document.getElementById("chat-cancel").onclick = () =>
+  document.getElementById("modal-chat-bg").classList.remove("visible");
+
+document.getElementById("modal-chat-bg").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("chat-save").click();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    document.getElementById("modal-chat-bg").classList.remove("visible");
+  }
+});
+
+let editingProject = null;
+function openProjectModal(project) {
+  editingProject = project || null;
+  document.getElementById("project-modal-title").textContent =
+    project ? "Переименовать проект" : "Новый проект";
+
+  const nameInput = document.getElementById("project-name");
+  nameInput.value = project ? project.name : "Новый проект";
+
+  document.getElementById("modal-project-bg").classList.add("visible");
+  nameInput.focus();
+  nameInput.select();
+}
+
+document.getElementById("project-save").onclick = async () => {
+  const name = document.getElementById("project-name").value.trim();
+  if (!name) return alert("Введите название");
+  try {
+    if (editingProject) {
+      await api("PATCH", `/api/projects/${editingProject.id}`, { name });
+    } else {
+      await api("POST", "/api/projects", { name });
+    }
+    document.getElementById("modal-project-bg").classList.remove("visible");
+    loadAll();
+  } catch (e) { alert(e.message); }
+};
+
+document.getElementById("project-cancel").onclick = () => {
+  document.getElementById("modal-project-bg").classList.remove("visible");
+};
+
+document.getElementById("modal-project-bg").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("project-save").click();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    document.getElementById("modal-project-bg").classList.remove("visible");
+  }
+});
+
+let editingModel = null;
+function openModelModal(model) {
+  editingModel = model || null;
+  document.getElementById("model-modal-title").textContent = model ? "Изменить модель" : "Новая модель";
+  document.getElementById("model-name").value = model ? model.name : "";
+  document.getElementById("model-url").value = model ? model.url : "";
+  document.getElementById("model-mark").value = model ? model.mark : "";
+  const color = model ? model.color : "#6658E8";
+  document.getElementById("model-color").value = color;
+  document.getElementById("model-color-picker").value = color;
+  document.getElementById("modal-model-bg").classList.add("visible");
+  document.getElementById("model-name").focus();
+}
+document.getElementById("model-color-picker").oninput = e => { document.getElementById("model-color").value = e.target.value; };
+document.getElementById("model-color").oninput = e => {
+  if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) document.getElementById("model-color-picker").value = e.target.value;
+};
+document.getElementById("model-save").onclick = async () => {
+  const name = document.getElementById("model-name").value.trim();
+  const url = document.getElementById("model-url").value.trim();
+  const mark = document.getElementById("model-mark").value.trim() || "•";
+  const color = document.getElementById("model-color").value.trim() || "#6658E8";
+  if (!name || !url) return alert("Название и URL обязательны");
+  try {
+    if (editingModel) await api("PATCH", `/api/models/${encodeURIComponent(editingModel.name)}`, { name, url, mark, color });
+    else await api("POST", "/api/models", { name, url, mark, color });
+    document.getElementById("modal-model-bg").classList.remove("visible");
+    openModelsList();
+    loadAll();
+  } catch (e) { alert(e.message); }
+};
+document.getElementById("model-cancel").onclick = () => document.getElementById("modal-model-bg").classList.remove("visible");
+
+let selectedModelName = null;
+async function openModelsList() {
+  await loadModels();
+  renderModelsList();
+  document.getElementById("modal-models-bg").classList.add("visible");
+}
+async function loadModels() { state.models = await api("GET", "/api/models"); }
+function renderModelsList() {
+  const ul = document.getElementById("models-list");
+  ul.innerHTML = state.models.map(m => `
+    <li data-name="${escapeHtml(m.name)}" class="${m.name === selectedModelName ? "selected" : ""}">
+      ${iconHTML(m.name)}
+      <div>
+        <div>${escapeHtml(m.mark)}   ${escapeHtml(m.name)}</div>
+        <div class="meta">${escapeHtml(m.url)}</div>
+      </div>
+    </li>`).join("");
+  ul.querySelectorAll("li").forEach(li => {
+    li.onclick = () => { selectedModelName = li.dataset.name; renderModelsList(); };
+    li.ondblclick = () => {
+      const m = state.models.find(x => x.name === li.dataset.name);
+      if (m) openModelModal(m);
+    };
+  });
+}
+document.getElementById("models-close").onclick = () => document.getElementById("modal-models-bg").classList.remove("visible");
+document.getElementById("model-add").onclick = () => openModelModal(null);
+document.getElementById("model-edit").onclick = () => {
+  const m = state.models.find(x => x.name === selectedModelName);
+  if (m) openModelModal(m);
+};
+document.getElementById("model-del").onclick = async () => {
+  if (!selectedModelName) return;
+  const name = selectedModelName;
+  const { count } = await api("GET", `/api/models/${encodeURIComponent(name)}/chat_count`);
+  let msg = `Удалить модель «${name}»?`;
+  if (count > 0) msg = `У модели «${name}» ${count} чат(ов). Удалить модель и все её чаты?`;
+  if (!confirm(msg)) return;
+  await api("DELETE", `/api/models/${encodeURIComponent(name)}?delete_chats=${count > 0 ? 1 : 0}`);
+  selectedModelName = null;
+  openModelsList();
+  loadAll();
+};
+
+document.getElementById("new-chat").onclick = () => openChatModal(null);
+document.getElementById("new-project").onclick = () => openProjectModal(null);
+document.getElementById("models-btn").onclick = () => openModelsList();
+document.getElementById("search").oninput = e => { state.search = e.target.value.trim(); render(); };
+document.getElementById("theme-btn").onclick = () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  document.getElementById("theme-btn").textContent = dark ? "☾  Тёмная тема" : "☀  Светлая тема";
+  localStorage.setItem("llmhub_theme", dark ? "light" : "dark");
+};
+(function initTheme() {
+  const saved = localStorage.getItem("llmhub_theme");
+  if (saved === "dark") {
+    document.documentElement.dataset.theme = "dark";
+    document.getElementById("theme-btn").textContent = "☀  Светлая тема";
+  }
+})();
+
+function renderModelsCards() {
+  const grid = document.getElementById("models-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  if (!state.models.length) {
+    grid.innerHTML = `
+      <div class="models-empty">
+        <h3>Пока нет ни одной модели</h3>
+        <p>Нажмите «Добавить модель», чтобы начать</p>
+      </div>`;
+    return;
+  }
+
+  for (const m of state.models) {
+    const card = document.createElement("div");
+    card.className = "model-card";
+    card.dataset.modelName = m.name;
+    card.innerHTML = `
+      <div class="model-card-top">
+        <div class="model-card-icon" style="background:${escapeHtml(m.color)}">${escapeHtml(m.mark)}</div>
+        <div class="model-card-info">
+          <div class="model-card-name">${escapeHtml(m.name)}</div>
+          <div class="model-card-url" title="${escapeHtml(m.url)}">${escapeHtml(m.url)}</div>
+        </div>
+      </div>`;
+
+    // Клик по карточке — создать новый чат и открыть сайт
+    card.addEventListener("click", async e => {
+      if (e.target.closest(".card-btn")) return;
+      
+      try {
+        // Формируем название чата на основе даты и времени
+        const now = new Date();
+        const dateStr = now.toLocaleDateString("ru-RU", {
+          day: "2-digit", month: "2-digit"
+        });
+        const timeStr = now.toLocaleTimeString("ru-RU", {
+          hour: "2-digit", minute: "2-digit"
+        });
+        const chatName = `${m.mark} ${m.name} • ${dateStr} ${timeStr}`;
+        
+        // Создаём новый чат через API
+        const response = await api("POST", "/api/chats", {
+          name: chatName,
+          model: m.name,
+          url: m.url,
+          project_id: null  // создаём в разделе "Чаты" (без проекта)
+        });
+        
+        // Устанавливаем новый чат как активный, чтобы расширение Firefox
+        // автоматически подхватило URL и название из открытой вкладки
+        fetch("/api/active_chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: response.id })
+        }).catch(() => {});
+        
+        // Открываем сайт модели в новой вкладке
+        window.open(m.url, "_blank", "noopener,noreferrer");
+        
+        // Обновляем список чатов
+        await loadAll();
+        
+        // Разворачиваем раздел "Чаты", если он свёрнут,
+        // чтобы пользователь увидел новый чат
+        const inboxGroup = document.querySelector('.chat-list[data-project-id="__orphans__"]')?.closest('.group');
+        if (inboxGroup && inboxGroup.classList.contains("collapsed")) {
+          inboxGroup.classList.remove("collapsed");
+        }
+        
+        showToast(`Создан чат «${chatName}»`);
+      } catch (err) {
+        showToast("Ошибка создания чата: " + err.message, true);
+      }
+    });
+
+
+    // Контекстное меню
+    card.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      showCtx(e.clientX, e.clientY, "model_card", m);
+    });
+
+    grid.appendChild(card);
+  }
+}
+
+// Расширим showCtx для поддержки model_card
+const _origShowCtx = showCtx;
+showCtx = function(x, y, kind, item) {
+  if (kind === "model_card") {
+    ctxTarget = { kind: "model", item };
+    const el = document.getElementById("ctx");
+    el.innerHTML = `
+      <button data-act="open">Открыть сайт</button>
+      <hr>
+      <button data-act="edit">Изменить</button>
+      <button data-act="delete" class="danger">Удалить</button>`;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.classList.add("visible");
+    el.querySelectorAll("button").forEach(b => {
+      b.onclick = () => { el.classList.remove("visible"); handleCtx(b.dataset.act); };
+    });
+    return;
+  }
+  _origShowCtx(x, y, kind, item);
+};
+
+// Обновим handleCtx для поддержки удаления из карточки
+const _origHandleCtx = handleCtx;
+handleCtx = async function(act) {
+  if (!ctxTarget) return;
+  const { kind, item } = ctxTarget;
+  if (kind === "model" && (act === "edit" || act === "delete" || act === "open")) {
+    if (act === "open") return window.open(item.url, "_blank", "noopener,noreferrer");
+    if (act === "edit") return openModelModal(item);
+    if (act === "delete") {
+      const { count } = await api("GET", `/api/models/${encodeURIComponent(item.name)}/chat_count`);
+      let msg = `Удалить модель «${item.name}»?`;
+      if (count > 0) msg = `У модели «${item.name}» ${count} чат(ов). Удалить модель и все её чаты?`;
+      if (!confirm(msg)) return;
+      try {
+        await api("DELETE", `/api/models/${encodeURIComponent(item.name)}?delete_chats=${count > 0 ? 1 : 0}`);
+        showToast("Модель удалена");
+        loadAll();
+      } catch (err) {
+        showToast("Ошибка: " + err.message, true);
+      }
+      return;
+    }
+  }
+  _origHandleCtx(act);
+};
+
+// Кнопка "Добавить модель" на главной
+document.getElementById("add-model-card-btn").onclick = () => openModelModal(null);
+
+loadAll().catch(e => alert("Не удалось загрузить данные: " + e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+    "manifest_version": 3,
+    "name": "LLM Hub URL & Title Sync",
+    "version": "1.2",
+    "description": "Автоматически сохраняет URL и названия диалогов LLM в LLM Hub",
+    "browser_specific_settings": {
+      "gecko": {
+        "id": "llm-hub-sync@local"
+      }
+    },
+    "permissions": [
+      "tabs",
+      "storage"
+    ],
+    "host_permissions": [
+      "http://127.0.0.1:5000/*",
+      "https://chat.qwen.ai/*",
+      "https://chatgpt.com/*",
+      "https://claude.ai/*",
+      "https://manus.im/*",
+      "https://gemini.google.com/*",
+      "https://chat.deepseek.com/*",
+      "https://grok.com/*",
+      "https://alice.yandex.ru/*",
+      "https://perplexity.ai/*",
+      "https://chat.z.ai/*",
+      "https://minimax.io/*"
+    ],
+    "background": {
+      "scripts": ["background.js"],
+      "service_worker": "background.js"
+    },
+    "content_scripts": [
+      {
+        "matches": [
+          "https://chat.qwen.ai/*",
+          "https://chatgpt.com/*",
+          "https://claude.ai/*",
+          "https://manus.im/*",
+          "https://gemini.google.com/*",
+          "https://chat.deepseek.com/*",
+          "https://grok.com/*",
+          "https://alice.yandex.ru/*",
+          "https://perplexity.ai/*",
+          "https://chat.z.ai/*",
+          "https://minimax.io/*"
+        ],
+        "js": ["content.js"],
+        "run_at": "document_idle"
+      }
+    ]
+  }
