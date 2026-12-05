@@ -5,10 +5,6 @@
 
 Забудьте о десятках открытых вкладок. Организуйте чаты по проектам, перетаскивайте их мышкой и позвольте умному расширению для Firefox автоматически синхронизировать ссылки и названия диалогов.
 
-![Лицензия](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/Python-3.8+-green.svg)
-![Flask](https://img.shields.io/badge/Backend-Flask-red.svg)
-
 ---
 
 ## ✨ Возможности
